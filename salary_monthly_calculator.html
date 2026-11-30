@@ -77,16 +77,17 @@
     <section class="card">
       <div class="salary"><label for="salary">ฐานเงินเดือน</label><input id="salary" data-key="salary" value="0" inputmode="decimal" autocomplete="off"></div>
       <div class="table-wrap"><table><thead><tr><th>รายการ</th><th>จำนวนวัน</th><th>จำนวนชั่วโมง</th><th>เป็นเงิน</th><th>ชั่วโมงละ</th></tr></thead><tbody>
-        <tr><td class="name">โอที 1</td><td class="entry-cell"><input data-key="ot1_days" value="0"></td><td class="calc-cell" id="hours1">0</td><td class="calc-cell" id="money1">0</td><td class="calc-cell" id="hourly1">0</td></tr>
-        <tr><td class="name">โอที 1.5</td><td class="entry-cell"><input data-key="ot15_days" value="0"></td><td class="calc-cell" id="hours2">0</td><td class="calc-cell" id="money2">0</td><td class="calc-cell" id="hourly2">0</td></tr>
-        <tr><td class="name">โอที 2</td><td class="entry-cell"><input data-key="ot2_days" value="0"></td><td class="calc-cell" id="hours3">0</td><td class="calc-cell" id="money3">0</td><td class="calc-cell" id="hourly3">0</td></tr>
-        <tr><td class="name">โอที 3</td><td class="entry-cell"><input data-key="ot3_days" value="0"></td><td class="calc-cell" id="hours4">0</td><td class="calc-cell" id="money4">0</td><td class="calc-cell" id="hourly4">0</td></tr>
+        <tr><td class="name">โอที 1</td><td class="entry-cell"><input data-key="ot1_days" value="0"></td><td class="entry-cell"><input data-key="ot1_hours" value="0" inputmode="decimal"></td><td class="calc-cell" id="money1">0</td><td class="calc-cell" id="hourly1">0</td></tr>
+        <tr><td class="name">โอที 1.5</td><td class="entry-cell"><input data-key="ot15_days" value="0"></td><td class="entry-cell"><input data-key="ot15_hours" value="0" inputmode="decimal"></td><td class="calc-cell" id="money2">0</td><td class="calc-cell" id="hourly2">0</td></tr>
+        <tr><td class="name">โอที 2</td><td class="entry-cell"><input data-key="ot2_days" value="0"></td><td class="entry-cell"><input data-key="ot2_hours" value="0" inputmode="decimal"></td><td class="calc-cell" id="money3">0</td><td class="calc-cell" id="hourly3">0</td></tr>
+        <tr><td class="name">โอที 3</td><td class="entry-cell"><input data-key="ot3_days" value="0"></td><td class="entry-cell"><input data-key="ot3_hours" value="0" inputmode="decimal"></td><td class="calc-cell" id="money4">0</td><td class="calc-cell" id="hourly4">0</td></tr>
         <tr><td class="name">เบี้ยขยัน</td><td class="entry-cell"><input data-key="diligent" value="0"></td><td class="calc-cell" id="money5" colspan="3">0</td></tr>
         <tr><td class="name">ค่าข้าว</td><td class="entry-cell"><input data-key="meal_days" value="0"></td><td class="calc-cell" id="money6" colspan="2">0</td><td class="calc-cell">20</td></tr>
         <tr><td class="name">ค่ารถ</td><td class="entry-cell"><input data-key="transport_days" value="0"></td><td class="calc-cell" id="money7" colspan="2">0</td><td class="calc-cell">375</td></tr>
         <tr><td class="name">ค่ากะ</td><td class="entry-cell"><input data-key="shift_days" value="0"></td><td class="calc-cell" id="money8" colspan="2">0</td><td class="calc-cell">50</td></tr>
         <tr class="total-row"><td>เงินเดือนครึ่ง</td><td id="half">0</td><td></td><td id="subtotal">0</td><td></td></tr>
         <tr class="deduction"><td>หัก</td><td>ภาษี</td><td class="entry-cell"><input data-key="tax" value="419"></td><td id="afterTax">0</td><td></td></tr>
+        <tr class="deduction"><td></td><td>ประกันสังคม</td><td class="entry-cell"><input data-key="social" value="0"></td><td id="afterSocial">0</td><td></td></tr>
         <tr class="deduction"><td></td><td>กองทุน</td><td class="entry-cell"><input data-key="fund" value="0"></td><td id="afterFund">0</td><td></td></tr>
         <tr class="net-row"><td>ยอดสุทธิ</td><td></td><td></td><td id="net">0</td><td></td></tr>
       </tbody></table></div>
@@ -112,18 +113,20 @@
     makeDropdown('shift_days', Array.from({length:32}, (_, i) => i), 0);
     makeDropdown('fund', [0, 5, 10, 15], 0);
     const inputs = [...document.querySelectorAll('input[data-key], select[data-key]')];
-    const n = key => { const x = parseFloat(document.querySelector(`[data-key="${key}"]`).value.replace(/,/g,'')); return Number.isFinite(x) ? x : 0; };
+    const n = key => { const field=document.querySelector(`[data-key="${key}"]`); const x=parseFloat(String(field?.value ?? '').replace(/,/g,'')); return Number.isFinite(x) ? x : 0; };
     const fmt = x => Math.abs(x - Math.round(x)) < 1e-9 ? Math.round(x).toLocaleString('en-US') : x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     const set = (id, value) => document.getElementById(id).textContent = fmt(value);
     function calculate() {
-      const salary=n('salary'), rates=[1,1.5,2,3], keys=['ot1_days','ot15_days','ot2_days','ot3_days'], per=[7,3,7,3]; let total=salary/2;
-      rates.forEach((rate,i)=>{ const hours=n(keys[i])*per[i], hourly=salary/30/7*rate, money=hours*hourly; set(`hours${i+1}`,hours);set(`money${i+1}`,money);set(`hourly${i+1}`,hourly);total+=money; });
+      const salary=parseFloat(String(document.getElementById('salary').value).replace(/,/g,''))||0, rates=[1,1.5,2,3], keys=['ot1_days','ot15_days','ot2_days','ot3_days']; let total=salary/2;
+      rates.forEach((rate,i)=>{ const hoursField=document.querySelector(`[data-key="${keys[i]}_hours"]`), hours=hoursField ? (parseFloat(String(hoursField.value).replace(/,/g,''))||0) : n(keys[i])*[7,3,7,3][i], hourly=salary/30/7*rate, money=(salary/30/7*rate)*hours; set(`money${i+1}`,money);set(`hourly${i+1}`,hourly);total+=money; });
       [n('diligent'),n('meal_days')*20,n('transport_days')*375,n('shift_days')*50].forEach((v,i)=>{set(`money${i+5}`,v);total+=v;});
       const fundAmount = salary / 2 * n('fund') / 100;
-      set('half',salary/2);set('subtotal',total);set('afterTax',total-n('tax'));set('afterFund',total-n('tax')-fundAmount);set('net',total-n('tax')-fundAmount);
+      const afterTax=total-n('tax'), afterSocial=afterTax-n('social'), net=afterSocial-fundAmount;
+      set('half',salary/2);set('subtotal',total);set('afterTax',afterTax);set('afterSocial',afterSocial);set('afterFund',net);set('net',net);
     }
-    inputs.forEach((input,i)=>{ input.addEventListener('focus',()=>{ if (input.tagName === 'INPUT') input.select(); }); input.addEventListener('click',()=>{ if (input.tagName === 'INPUT') setTimeout(()=>input.select()); }); input.addEventListener('input',calculate); input.addEventListener('change',calculate); input.addEventListener('keydown',e=>{ const dir = input.tagName === 'INPUT' ? {ArrowUp:-1,ArrowLeft:-1,ArrowDown:1,ArrowRight:1,Tab:1,Enter:1}[e.key] : {ArrowLeft:-1,ArrowRight:1,Tab:1,Enter:1}[e.key]; if(dir){e.preventDefault(); inputs[Math.max(0,Math.min(inputs.length-1,i+dir))].focus();} }); });
-    document.getElementById('reset').addEventListener('click',()=>{document.querySelector('[data-key="salary"]').value='0';document.querySelector('[data-key="tax"]').value='419';inputs.forEach(x=>{if(x.dataset.key!=='salary'&&x.dataset.key!=='tax') x.selectedIndex=0;});calculate();inputs[0].focus();}); calculate();
+    const hoursPerDay = {ot1_days:['ot1_hours',7], ot15_days:['ot15_hours',3], ot2_days:['ot2_hours',7], ot3_days:['ot3_hours',3]};
+    inputs.forEach((input,i)=>{ input.addEventListener('focus',()=>{ if (input.tagName === 'INPUT') input.select(); }); input.addEventListener('click',()=>{ if (input.tagName === 'INPUT') setTimeout(()=>input.select()); }); input.addEventListener('input',calculate); input.addEventListener('change',()=>{ const sync=hoursPerDay[input.dataset.key]; if(sync) document.querySelector(`[data-key="${sync[0]}"]`).value=n(input.dataset.key)*sync[1]; calculate(); }); input.addEventListener('keydown',e=>{ const dir = input.tagName === 'INPUT' ? {ArrowUp:-1,ArrowLeft:-1,ArrowDown:1,ArrowRight:1,Tab:1,Enter:1}[e.key] : {ArrowLeft:-1,ArrowRight:1,Tab:1,Enter:1}[e.key]; if(dir){e.preventDefault(); inputs[Math.max(0,Math.min(inputs.length-1,i+dir))].focus();} }); });
+    document.getElementById('reset').addEventListener('click',()=>{document.querySelector('[data-key="salary"]').value='0';document.querySelector('[data-key="tax"]').value='419';inputs.forEach(x=>{if(x.dataset.key==='salary'||x.dataset.key==='tax') return; if(x.tagName==='SELECT') x.selectedIndex=0; else x.value='0';});calculate();inputs[0].focus();}); calculate();
   </script>
 </body>
 </html>
